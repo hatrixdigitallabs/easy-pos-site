@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Easy POS: offline point of sale for small shops</title>
+<meta name="description" content="Easy POS turns your phone into a fast, offline point-of-sale for small shops and food stalls: sales, stock, credit customers, receipts and reports. No account, no internet needed.">
+<meta name="theme-color" content="#0F766E">
+<meta property="og:title" content="Easy POS: offline point of sale for small shops">
+<meta property="og:description" content="Sales, stock, credit and receipts on your phone. Works without internet. Your data stays on your device.">
+<meta property="og:image" content="icon.png">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<style>
+  :root {
+    --primary: #0F766E; --primary-dark: #115E59; --primary-soft: #E6F4F2;
+    --bg: #F3F5F7; --card: #FFFFFF; --text: #0F172A; --muted: #64748B;
+    --border: #E2E8F0; --chip: #EEF2F6; --ok: #16A34A; --ok-soft: #DCFCE7;
+    --warn: #D97706; --warn-soft: #FEF3C7; --whatsapp: #25D366;
+    --radius: 18px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --primary: #14B8A6; --primary-dark: #0D9488; --primary-soft: #0F2E2B;
+      --bg: #0B1220; --card: #131C2E; --text: #E5E7EB; --muted: #94A3B8;
+      --border: #24304A; --chip: #1B2740; --ok: #4ADE80; --ok-soft: #12301F;
+      --warn: #FBBF24; --warn-soft: #3A2A0B;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--primary); }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+
+  /* Nav */
+  nav { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 88%, transparent);
+        backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); }
+  nav .wrap { display: flex; align-items: center; gap: 24px; height: 64px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; color: var(--text); text-decoration: none; }
+  .brand img { width: 34px; height: 34px; border-radius: 9px; }
+  nav .links { margin-left: auto; display: flex; gap: 22px; }
+  nav .links a { color: var(--muted); text-decoration: none; font-size: 15px; }
+  nav .links a:hover { color: var(--text); }
+  @media (max-width: 640px) { nav .links { display: none; } }
+
+  /* Buttons */
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 13px 22px; border-radius: 12px;
+         font-weight: 600; text-decoration: none; font-size: 16px; border: 1px solid transparent; }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover { background: var(--primary-dark); }
+  .btn-ghost { border-color: var(--border); color: var(--text); background: var(--card); }
+  .btn-ghost:hover { border-color: var(--primary); }
+
+  /* Hero */
+  .hero { padding: 72px 0 56px; }
+  .hero .wrap { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 48px; align-items: center; }
+  .eyebrow { display: inline-block; background: var(--primary-soft); color: var(--primary); font-weight: 600;
+             font-size: 13px; padding: 6px 12px; border-radius: 999px; margin-bottom: 18px; }
+  h1 { font-size: clamp(36px, 5.2vw, 56px); line-height: 1.08; letter-spacing: -0.02em; margin: 0 0 18px; }
+  h1 span { color: var(--primary); }
+  .lead { font-size: 19px; color: var(--muted); max-width: 34em; margin: 0 0 28px; }
+  .cta { display: flex; flex-wrap: wrap; gap: 12px; }
+  .ticks { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 26px; padding: 0; list-style: none; color: var(--muted); font-size: 15px; }
+  .ticks li::before { content: "✓"; color: var(--ok); font-weight: 700; margin-right: 6px; }
+  @media (max-width: 860px) { .hero .wrap { grid-template-columns: 1fr; } .hero { padding-top: 48px; } }
+
+  /* Phone mockup */
+  .phone { width: 300px; margin: 0 auto; border-radius: 42px; padding: 12px; background: #0B1220;
+           box-shadow: 0 30px 60px -20px rgba(15, 118, 110, .45), 0 0 0 1px rgba(255,255,255,.06) inset; }
+  .screen { border-radius: 32px; overflow: hidden; background: #F3F5F7; color: #0F172A; font-size: 12px; }
+  .scr-head { background: #0F766E; color: #fff; padding: 22px 16px 14px; }
+  .scr-head b { font-size: 16px; display: block; }
+  .scr-head small { opacity: .8; }
+  .scr-search { margin: 12px 12px 8px; background: #fff; border: 1px solid #E2E8F0; border-radius: 10px; padding: 8px 10px; color: #64748B; }
+  .scr-chips { display: flex; gap: 6px; padding: 0 12px 10px; overflow: hidden; }
+  .scr-chips span { background: #EEF2F6; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
+  .scr-chips span.on { background: #0F766E; color: #fff; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 0 12px; }
+  .tile { background: #fff; border: 1px solid #E2E8F0; border-radius: 12px; padding: 10px; }
+  .tile b { display: block; font-size: 12px; }
+  .tile .p { color: #0F766E; font-weight: 700; }
+  .tile .s { float: right; font-size: 10px; padding: 1px 6px; border-radius: 6px; background: #DCFCE7; color: #16A34A; }
+  .tile .s.low { background: #FEF3C7; color: #D97706; }
+  .scr-cart { margin: 12px; background: #0F766E; color: #fff; border-radius: 14px; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; }
+  .scr-cart b { font-size: 15px; }
+  .scr-tabs { display: flex; justify-content: space-around; background: #fff; border-top: 1px solid #E2E8F0; padding: 10px 0 14px; color: #64748B; font-size: 10px; }
+  .scr-tabs span.on { color: #0F766E; font-weight: 700; }
+
+  /* Sections */
+  section { padding: 72px 0; }
+  .center { text-align: center; }
+  h2 { font-size: clamp(28px, 3.6vw, 38px); line-height: 1.15; letter-spacing: -0.015em; margin: 0 0 12px; }
+  .sub { color: var(--muted); font-size: 18px; max-width: 40em; margin: 0 auto 44px; }
+
+  .who { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+  .who span { background: var(--card); border: 1px solid var(--border); border-radius: 999px; padding: 10px 18px; font-weight: 500; }
+
+  .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  @media (max-width: 900px) { .features { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 600px) { .features { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 26px; }
+  .card .ic { width: 44px; height: 44px; border-radius: 12px; background: var(--primary-soft); color: var(--primary);
+              display: grid; place-items: center; margin-bottom: 14px; }
+  .card .ic svg { width: 22px; height: 22px; }
+  .card h3 { margin: 0 0 8px; font-size: 19px; }
+  .card ul { margin: 0; padding-left: 18px; color: var(--muted); }
+  .card li { margin: 4px 0; }
+
+  .band { background: var(--card); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; }
+  @media (max-width: 820px) { .split { grid-template-columns: 1fr; } }
+  .list { list-style: none; padding: 0; margin: 0; }
+  .list li { display: flex; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--border); }
+  .list li:last-child { border-bottom: 0; }
+  .list b { display: block; }
+  .list span { color: var(--muted); }
+  .dot { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--ok-soft); color: var(--ok);
+         display: grid; place-items: center; font-weight: 700; font-size: 14px; }
+
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; counter-reset: s; }
+  @media (max-width: 760px) { .steps { grid-template-columns: 1fr; } }
+  .steps .card::before { counter-increment: s; content: counter(s); display: grid; place-items: center; width: 36px; height: 36px;
+                         border-radius: 50%; background: var(--primary); color: #fff; font-weight: 700; margin-bottom: 14px; }
+
+  .price { max-width: 520px; margin: 0 auto; text-align: center; padding: 36px; border: 2px solid var(--primary); }
+  .price .big { font-size: 40px; font-weight: 800; letter-spacing: -0.02em; }
+  .price ul { text-align: left; display: inline-block; margin: 18px 0 26px; }
+
+  .langs { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin-top: 20px; }
+  .langs span { background: var(--chip); border-radius: 10px; padding: 8px 16px; font-weight: 600; }
+
+  details { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px 22px; margin-bottom: 12px; }
+  summary { cursor: pointer; font-weight: 600; font-size: 17px; }
+  details p { color: var(--muted); margin: 10px 0 0; }
+  .faq { max-width: 760px; margin: 0 auto; }
+
+  .final { background: linear-gradient(135deg, #0F766E, #115E59); color: #fff; border-radius: 28px; padding: 56px 32px; text-align: center; }
+  .final h2 { color: #fff; }
+  .final p { opacity: .85; font-size: 18px; margin: 0 0 26px; }
+  .final .btn-primary { background: #fff; color: #0F766E; }
+
+  footer { padding: 40px 0; color: var(--muted); font-size: 14px; }
+  footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="#"><img src="icon.png" alt="">Easy POS</a>
+    <div class="links">
+      <a href="#features">Features</a>
+      <a href="#privacy">Privacy</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#faq">FAQ</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <div>
+      <span class="eyebrow">Point of sale for small businesses</span>
+      <h1>Your phone is now your <span>cash register.</span></h1>
+      <p class="lead">Easy POS is a simple, fast point of sale for small shops and food stalls. Sell, track stock, manage credit customers and see your profit. It works without internet and keeps your data on your own phone.</p>
+      <div class="cta">
+        <a class="btn btn-primary" href="#pricing">Start the 14-day free trial</a>
+        <a class="btn btn-ghost" href="#features">See what it does</a>
+      </div>
+      <ul class="ticks">
+        <li>Works offline</li>
+        <li>No account needed</li>
+        <li>No ads or tracking</li>
+        <li>Android &amp; iPhone</li>
+      </ul>
+    </div>
+
+    <div class="phone" aria-hidden="true">
+      <div class="screen">
+        <div class="scr-head"><b>Sell</b><small>Today: 24 sales · Rs 48,350</small></div>
+        <div class="scr-search">🔍 Search or scan a barcode</div>
+        <div class="scr-chips"><span class="on">All</span><span>Chargers</span><span>Cases</span><span>Reloads</span></div>
+        <div class="grid">
+          <div class="tile"><span class="s">12</span><b>Type-C cable</b><span class="p">Rs 650</span></div>
+          <div class="tile"><span class="s low">2</span><b>20W charger</b><span class="p">Rs 2,400</span></div>
+          <div class="tile"><span class="s">30</span><b>Screen guard</b><span class="p">Rs 450</span></div>
+          <div class="tile"><span class="s">8</span><b>Earbuds</b><span class="p">Rs 3,200</span></div>
+          <div class="tile"><span class="s">∞</span><b>Reload</b><span class="p">Custom</span></div>
+          <div class="tile"><span class="s low">3</span><b>Back cover</b><span class="p">Rs 900</span></div>
+        </div>
+        <div class="scr-cart"><span>3 items</span><b>Charge Rs 3,500 →</b></div>
+        <div class="scr-tabs"><span class="on">● Sell</span><span>Products</span><span>Sales</span><span>Reports</span><span>Settings</span></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section style="padding-top: 24px">
+  <div class="wrap center">
+    <p class="sub" style="margin-bottom: 20px">Made for small shops, with ready-made setups for your type of business</p>
+    <div class="who">
+      <span>📱 Mobile &amp; communication shops</span>
+      <span>🎧 Phone accessory stores</span>
+      <span>🍔 Food &amp; drink sellers</span>
+      <span>📚 Bookshops</span>
+      <span>🛒 General retail</span>
+    </div>
+  </div>
+</section>
+
+<section id="features">
+  <div class="wrap">
+    <div class="center">
+      <h2>Everything a small shop needs</h2>
+      <p class="sub">From the first sale of the morning to closing the day, in one app that fits in your pocket.</p>
+    </div>
+    <div class="features">
+      <div class="card">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a2 2 0 0 0 2 1.6h8.6a2 2 0 0 0 2-1.6L22 7H6"/></svg></div>
+        <h3>Sell fast</h3>
+        <ul><li>Tap products or scan barcodes</li><li>Cash, Card, Transfer, QR or Credit</li><li>Discounts, tax and change</li><li>Hold an order and serve the next customer</li></ul>
+      </div>
+      <div class="card">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg></div>
+        <h3>Stock under control</h3>
+        <ul><li>Prices, costs and margins</li><li>Low-stock alerts</li><li>Receive stock from suppliers</li><li>Send a restock list on WhatsApp</li></ul>
+      </div>
+      <div class="card">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg></div>
+        <h3>Know your numbers</h3>
+        <ul><li>Daily sales and gross profit</li><li>Monthly profit &amp; loss</li><li>Best sellers and profit by item</li><li>Close the day: the cash you should have</li></ul>
+      </div>
+      <div class="card">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0"/><path d="M19 8v6M16 11h6"/></svg></div>
+        <h3>Credit customers</h3>
+        <ul><li>See who owes you, and how much</li><li>Record part payments</li><li>Friendly reminders on WhatsApp</li><li>Customer book with past purchases</li></ul>
+      </div>
+      <div class="card">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/></svg></div>
+        <h3>Receipts &amp; barcodes</h3>
+        <ul><li>Receipts on WhatsApp, as text or PDF</li><li>Print or save receipts</li><li>Make your own barcodes</li><li>Print label sheets</li></ul>
+      </div>
+      <div class="card">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg></div>
+        <h3>More for your shop</h3>
+        <ul><li>Repair jobs tracking</li><li>Expenses and running costs</li><li>Returns and refunds</li><li>Stock counts</li></ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="privacy" class="band">
+  <div class="wrap split">
+    <div>
+      <span class="eyebrow">Safe and private</span>
+      <h2>Your business stays on your phone</h2>
+      <p class="sub" style="margin: 0">No servers, no accounts, no ads and no tracking. Easy POS never sees your sales, your customers or your profit.</p>
+    </div>
+    <ul class="list">
+      <li><span class="dot">✓</span><div><b>Works without internet</b><span>Sell all day, even when the signal drops.</span></div></li>
+      <li><span class="dot">✓</span><div><b>PIN lock with a cashier mode</b><span>Cashiers can sell; only the owner sees profit, settings and reports.</span></div></li>
+      <li><span class="dot">✓</span><div><b>Automatic daily backups</b><span>Safety copies on the phone, plus optional backup to your own Google Drive.</span></div></li>
+      <li><span class="dot">✓</span><div><b>Restore any time</b><span>From a backup file or from a daily copy, in a few taps.</span></div></li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="center">
+      <h2>Ready in minutes</h2>
+      <p class="sub">No training and no hardware to buy. Just your phone.</p>
+    </div>
+    <div class="steps">
+      <div class="card"><h3>Pick your business type</h3><p style="color: var(--muted); margin: 0">Start with ready-made categories and sample products that fit your shop.</p></div>
+      <div class="card"><h3>Add your products</h3><p style="color: var(--muted); margin: 0">Type them in, scan their barcodes, or import a list from a spreadsheet.</p></div>
+      <div class="card"><h3>Start selling</h3><p style="color: var(--muted); margin: 0">Tap, take payment, send the receipt. Your reports build themselves.</p></div>
+    </div>
+    <div class="center" style="margin-top: 44px">
+      <p style="color: var(--muted); margin: 0">Use it in your language</p>
+      <div class="langs"><span>English</span><span>සිංහල</span><span>தமிழ்</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="pricing" class="band">
+  <div class="wrap">
+    <div class="center">
+      <h2>Simple pricing</h2>
+      <p class="sub">Try everything free. Pay once if it works for you. No subscription.</p>
+    </div>
+    <div class="card price">
+      <div class="big">14 days free</div>
+      <div style="color: var(--muted)">then a one-time purchase to unlock the app for good</div>
+      <ul>
+        <li>Every feature during the trial</li>
+        <li>No monthly fees</li>
+        <li>Paid through Google Play or the App Store</li>
+        <li>Your data stays yours, before and after</li>
+      </ul>
+      <div><span class="eyebrow" style="margin: 0">Coming soon to Google Play and the App Store</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="wrap">
+    <div class="center"><h2>Questions</h2><p class="sub">The things shop owners ask us most.</p></div>
+    <div class="faq">
+      <details><summary>Do I need internet?</summary><p>No. Easy POS works fully offline. Internet is only used if you choose to back up to Google Drive or share a receipt.</p></details>
+      <details><summary>Do I need to create an account?</summary><p>No. Open the app, choose your business type, and start selling.</p></details>
+      <details><summary>Where is my data kept?</summary><p>On your phone. We don't run servers for this app and we never receive your data. Backups go only where you send them.</p></details>
+      <details><summary>What if I lose or change my phone?</summary><p>Restore from your Google Drive backup or from a backup file you shared to yourself, and you are back where you left off.</p></details>
+      <details><summary>Can my staff use it without seeing profits?</summary><p>Yes. Set a cashier PIN: cashiers can sell and view sales, but not reports, profit, settings, products, voids or refunds.</p></details>
+      <details><summary>Do I need a barcode scanner?</summary><p>No. The phone's camera scans barcodes. You can also create and print your own barcode labels.</p></details>
+    </div>
+  </div>
+</section>
+
+<section style="padding-top: 0">
+  <div class="wrap">
+    <div class="final">
+      <h2>Run your shop from your pocket</h2>
+      <p>Faster sales, clear profit and fewer surprises at the end of the day.</p>
+      <a class="btn btn-primary" href="#pricing">Get Easy POS</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 Hatrix Digital Labs. Easy POS.</span>
+    <span>Offline point of sale for small businesses</span>
+  </div>
+</footer>
+
+</body>
+</html>
